@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0A0F1C">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Prop Sim">
+<title>Prop Challenge Simulator</title>
+<style>
+  :root{
+    --bg:#0A0F1C; --bg2:#0E1526; --panel:#121C30; --panel2:#16223A;
+    --line:#243350; --line2:#1B2740;
+    --txt:#E7EEFA; --muted:#8195B4; --muted2:#5C6E8C;
+    --pass:#2FD3A6; --pass-dim:#1c8f72; --fail:#FF5C7A; --fail-dim:#a63a51;
+    --amber:#E7B33E; --blue:#5B9BFF; --violet:#9B8CFF;
+    --radius:14px;
+    --mono:'JetBrains Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+    --sans:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:
+      radial-gradient(1200px 600px at 15% -10%, #142138 0%, transparent 55%),
+      radial-gradient(1000px 500px at 110% 10%, #10203a 0%, transparent 50%),
+      var(--bg);
+    color:var(--txt); font-family:var(--sans); line-height:1.45;
+    -webkit-font-smoothing:antialiased; min-height:100vh;
+  }
+  .wrap{max-width:1220px;margin:0 auto;padding:26px 22px 80px}
+
+  /* ---- header ---- */
+  header{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+  .brand{display:flex;align-items:center;gap:12px}
+  .logo{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,var(--pass),var(--blue));
+    display:grid;place-items:center;font-weight:800;color:#04121b;font-size:20px;box-shadow:0 6px 20px rgba(47,211,166,.25)}
+  .brand h1{font-size:19px;margin:0;letter-spacing:.3px;font-weight:700}
+  .brand p{margin:0;color:var(--muted);font-size:12px;letter-spacing:.14em;text-transform:uppercase}
+  nav{margin-left:auto;display:flex;gap:6px;background:var(--panel);padding:5px;border-radius:12px;border:1px solid var(--line2)}
+  nav button{background:transparent;border:0;color:var(--muted);font-family:var(--sans);font-weight:600;
+    font-size:13px;padding:9px 16px;border-radius:9px;cursor:pointer;transition:.18s;letter-spacing:.02em}
+  nav button:hover{color:var(--txt)}
+  nav button.active{background:var(--panel2);color:var(--txt);box-shadow:inset 0 0 0 1px var(--line)}
+
+  .view{display:none;animation:fade .3s ease}
+  .view.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  /* ---- layout ---- */
+  .grid{display:grid;grid-template-columns:340px 1fr;gap:18px}
+  @media(max-width:900px){.grid{grid-template-columns:1fr}}
+  .panel{background:linear-gradient(180deg,var(--panel),var(--bg2));border:1px solid var(--line2);
+    border-radius:var(--radius);padding:20px}
+  .panel h2{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);
+    margin:0 0 16px;font-weight:700}
+  .panel h2 .sub{color:var(--muted2);font-weight:500;letter-spacing:.04em;text-transform:none;font-size:11px}
+
+  /* ---- inputs ---- */
+  .field{margin-bottom:18px}
+  .field .top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+  .field label{font-size:13px;color:var(--txt);font-weight:600}
+  .field .val{font-family:var(--mono);font-size:15px;font-weight:700;color:var(--pass)}
+  .field .val.warn{color:var(--amber)}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:5px;
+    background:linear-gradient(90deg,var(--pass) 0%,var(--pass) var(--pct,50%),#22314e var(--pct,50%));outline:none}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:17px;height:17px;border-radius:50%;
+    background:#eaf6ff;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.5);border:2px solid var(--pass)}
+  input[type=range]::-moz-range-thumb{width:17px;height:17px;border-radius:50%;background:#eaf6ff;cursor:pointer;border:2px solid var(--pass)}
+  .seg{display:flex;gap:6px;background:#0c1526;border:1px solid var(--line2);border-radius:10px;padding:4px}
+  .seg button{flex:1;background:transparent;border:0;color:var(--muted);font-family:var(--sans);
+    font-weight:700;font-size:12px;padding:9px 6px;border-radius:7px;cursor:pointer;letter-spacing:.03em;transition:.15s}
+  .seg button.on{background:var(--panel2);color:var(--txt);box-shadow:inset 0 0 0 1px var(--line)}
+  .seg.amber button.on{color:var(--amber);box-shadow:inset 0 0 0 1px var(--amber)}
+  .num-in{width:100%;background:#0c1526;border:1px solid var(--line2);color:var(--txt);
+    font-family:var(--mono);font-size:15px;padding:11px 12px;border-radius:9px;outline:none}
+  .num-in:focus{border-color:var(--pass)}
+  .hint{font-size:11px;color:var(--muted2);margin-top:6px;line-height:1.4}
+
+  .runbtn{width:100%;margin-top:6px;background:linear-gradient(135deg,var(--pass),#25b891);
+    color:#03130d;border:0;font-family:var(--sans);font-weight:800;font-size:14px;letter-spacing:.04em;
+    padding:13px;border-radius:11px;cursor:pointer;transition:.18s;box-shadow:0 8px 22px rgba(47,211,166,.25)}
+  .runbtn:hover{filter:brightness(1.08);transform:translateY(-1px)}
+  .runbtn.ghost{background:#0c1526;color:var(--muted);box-shadow:none;border:1px solid var(--line2);margin-top:10px}
+  .runbtn.ghost:hover{color:var(--txt)}
+
+  /* ---- hero result ---- */
+  .hero{display:grid;grid-template-columns:1.15fr 1fr;gap:16px;margin-bottom:18px}
+  @media(max-width:620px){.hero{grid-template-columns:1fr}}
+  .hero-main{background:linear-gradient(180deg,var(--panel),var(--bg2));border:1px solid var(--line2);
+    border-radius:var(--radius);padding:22px;display:flex;flex-direction:column;justify-content:center}
+  .hero-main .k{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}
+  .bignum{font-family:var(--mono);font-size:62px;font-weight:800;line-height:1;margin:6px 0 2px;
+    background:linear-gradient(135deg,var(--pass),var(--blue));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+  .bignum.bad{background:linear-gradient(135deg,var(--fail),var(--amber));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+  .hero-side{display:grid;grid-template-rows:1fr 1fr;gap:16px}
+  .mini{background:linear-gradient(180deg,var(--panel),var(--bg2));border:1px solid var(--line2);
+    border-radius:var(--radius);padding:16px 18px;display:flex;flex-direction:column;justify-content:center}
+  .mini .k{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+  .mini .v{font-family:var(--mono);font-size:30px;font-weight:800;margin-top:4px}
+  .v.pass{color:var(--pass)} .v.fail{color:var(--fail)} .v.amber{color:var(--amber)} .v.neutral{color:var(--txt)}
+
+  /* ---- chart panel ---- */
+  .chartwrap{position:relative}
+  .legend{position:absolute;top:16px;right:18px;display:flex;gap:14px;font-size:11px;color:var(--muted);z-index:2}
+  .legend span{display:flex;align-items:center;gap:6px}
+  .dot{width:9px;height:9px;border-radius:2px;display:inline-block}
+  canvas{width:100%;display:block;border-radius:8px}
+
+  /* ---- secondary stat grid ---- */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:18px}
+  @media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}}
+  .stat{background:var(--panel);border:1px solid var(--line2);border-radius:12px;padding:14px 15px}
+  .stat .k{font-size:10px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);line-height:1.3}
+  .stat .v{font-family:var(--mono);font-size:22px;font-weight:700;margin-top:5px}
+  .stat small{font-size:11px;color:var(--muted2);font-family:var(--sans)}
+
+  .expbar{margin-top:16px;padding:14px 16px;border-radius:12px;border:1px solid var(--line2);
+    background:var(--panel);font-size:13px;display:flex;gap:10px;align-items:center}
+  .expbar b{font-family:var(--mono)}
+  .pill{font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px;letter-spacing:.04em}
+  .pill.pos{background:rgba(47,211,166,.15);color:var(--pass)}
+  .pill.neg{background:rgba(255,92,122,.15);color:var(--fail)}
+
+  /* ---- heatmap ---- */
+  .hm-controls{display:flex;gap:20px;flex-wrap:wrap;align-items:center;margin-bottom:18px}
+  .hm-controls .field{margin:0;min-width:190px}
+  table.hm{width:100%;border-collapse:separate;border-spacing:4px}
+  table.hm th{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;font-weight:700;padding:6px}
+  table.hm th.corner{text-align:left;color:var(--txt);font-size:12px}
+  table.hm td.rowhead{font-family:var(--mono);font-size:12px;color:var(--txt);text-align:left;
+    background:var(--panel);border-radius:8px;padding:8px 10px;white-space:nowrap}
+  table.hm td.cell{border-radius:8px;text-align:center;padding:9px 4px;font-family:var(--mono);
+    color:#06140f;font-weight:700;font-size:14px;line-height:1.25;cursor:default}
+  table.hm td.cell small{display:block;font-size:11px;font-weight:600;opacity:.8}
+  .hm-note{font-size:12px;color:var(--muted);margin-top:14px}
+
+  /* ---- financials ---- */
+  .fin-grid{display:grid;grid-template-columns:360px 1fr;gap:18px}
+  @media(max-width:900px){.fin-grid{grid-template-columns:1fr}}
+  .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+  @media(max-width:760px){.kpis{grid-template-columns:repeat(2,1fr)}}
+  .kpi{background:linear-gradient(180deg,var(--panel),var(--bg2));border:1px solid var(--line2);
+    border-radius:12px;padding:16px}
+  .kpi .k{font-size:10px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted)}
+  .kpi .v{font-family:var(--mono);font-size:26px;font-weight:800;margin-top:6px}
+  .kpi .foot{font-size:11px;color:var(--muted2);margin-top:3px}
+  .summary{background:var(--panel);border:1px solid var(--line2);border-radius:12px;padding:16px;margin-top:8px}
+  .summary .row{display:flex;justify-content:space-between;font-size:13px;padding:6px 0;color:var(--muted)}
+  .summary .row b{color:var(--txt);font-family:var(--mono)}
+  .foot-note{color:var(--muted2);font-size:11px;margin-top:22px;line-height:1.5;border-top:1px solid var(--line2);padding-top:14px}
+  a{color:var(--pass)}
+
+  /* ---- tracker ---- */
+  select.num-in{appearance:none;-webkit-appearance:none;
+    background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
+    background-position:calc(100% - 18px) 17px,calc(100% - 13px) 17px;background-size:5px 5px,5px 5px;background-repeat:no-repeat}
+  .form2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .form2 .full{grid-column:1/-1}
+  .flabel{font-size:11px;color:var(--muted);font-weight:600;margin-bottom:5px;display:block;letter-spacing:.02em}
+  textarea.num-in{font-family:var(--sans);resize:vertical;min-height:58px}
+  .btnrow{display:flex;gap:10px;margin-top:14px}
+  .btnrow .runbtn{margin-top:0}
+  .minibtns{display:flex;gap:10px;margin-top:12px}
+  .minibtns button{flex:1;background:#0c1526;border:1px solid var(--line2);color:var(--muted);
+    font-family:var(--sans);font-weight:600;font-size:12px;padding:10px;border-radius:9px;cursor:pointer;transition:.15s}
+  .minibtns button:hover{color:var(--txt);border-color:var(--line)}
+  .clist{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+  .crow{background:var(--panel);border:1px solid var(--line2);border-radius:12px;padding:13px 15px;
+    display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:center}
+  .crow .cmain{min-width:0}
+  .crow .ctitle{font-weight:700;font-size:14px;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+  .crow .cmeta{font-size:12px;color:var(--muted);margin-top:3px}
+  .crow .cnums{display:flex;gap:16px;text-align:right;font-family:var(--mono);font-size:13px;align-items:center}
+  .crow .cnums .lbl{font-family:var(--sans);font-size:9px;color:var(--muted2);text-transform:uppercase;letter-spacing:.1em;display:block}
+  .crow .cacts{display:flex;gap:6px}
+  .crow .cacts button{background:#0c1526;border:1px solid var(--line2);color:var(--muted);border-radius:8px;
+    width:34px;height:32px;cursor:pointer;font-size:14px;transition:.15s}
+  .crow .cacts button:hover{color:var(--txt);border-color:var(--line)}
+  .crow .cacts button.del:hover{color:var(--fail);border-color:var(--fail)}
+  .st-pill{font-size:10px;font-weight:800;padding:3px 9px;border-radius:20px;letter-spacing:.05em;text-transform:uppercase}
+  .st-pass{background:rgba(47,211,166,.16);color:var(--pass)}
+  .st-fail{background:rgba(255,92,122,.16);color:var(--fail)}
+  .st-active{background:rgba(231,179,62,.16);color:var(--amber)}
+  .st-reset{background:rgba(129,149,180,.16);color:var(--muted)}
+  .empty{text-align:center;color:var(--muted);padding:34px 16px;border:1px dashed var(--line);border-radius:12px;margin-top:16px}
+  @media(max-width:560px){
+    .crow{grid-template-columns:1fr}
+    .crow .cnums{justify-content:flex-start;gap:20px;margin-top:6px}
+    .crow .cacts{margin-top:4px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <div class="logo">P</div>
+      <div>
+        <h1>Prop Challenge Simulator</h1>
+        <p>Monte Carlo · Risk map · ROI</p>
+      </div>
+    </div>
+    <nav>
+      <button class="active" data-tab="sim">Simulator</button>
+      <button data-tab="heat">Risk Heatmap</button>
+      <button data-tab="track">Tracker</button>
+      <button data-tab="fin">ROI Planner</button>
+    </nav>
+  </header>
+
+  <!-- ================= SIMULATOR ================= -->
+  <section class="view active" id="sim">
+    <div class="grid">
+      <!-- inputs -->
+      <div class="panel">
+        <h2>Challenge Rules</h2>
+
+        <div class="field">
+          <div class="top"><label>Profit target</label><span class="val" id="ptV">8.0%</span></div>
+          <input type="range" id="pt" min="4" max="15" step="0.5" value="8">
+        </div>
+        <div class="field">
+          <div class="top"><label>Max drawdown</label><span class="val warn" id="ddV">10.0%</span></div>
+          <input type="range" id="dd" min="2" max="15" step="0.5" value="10">
+        </div>
+        <div class="field">
+          <div class="top"><label>Drawdown type</label><span class="hint" style="margin:0">from equity peak</span></div>
+          <div class="seg amber" id="ddType">
+            <button data-v="static" class="on">STATIC</button>
+            <button data-v="trailing">TRAILING</button>
+          </div>
+        </div>
+
+        <h2 style="margin-top:24px">Your Edge</h2>
+        <div class="field">
+          <div class="top"><label>Win rate</label><span class="val" id="wrV">44%</span></div>
+          <input type="range" id="wr" min="20" max="80" step="1" value="44">
+        </div>
+        <div class="field">
+          <div class="top"><label>Reward : Risk</label><span class="val" id="rrV">1.5 : 1</span></div>
+          <input type="range" id="rr" min="0.3" max="4" step="0.1" value="1.5">
+        </div>
+        <div class="field">
+          <div class="top"><label>Risk model</label></div>
+          <div class="seg" id="riskModel">
+            <button data-v="fixed" class="on">FIXED %</button>
+            <button data-v="dd">% OF DD</button>
+          </div>
+          <div class="hint" id="riskModelHint">Risk the same % of the account on every trade.</div>
+        </div>
+        <div class="field">
+          <div class="top"><label>Risk per trade</label><span class="val" id="riskV">1.00%</span></div>
+          <input type="range" id="risk" min="0.25" max="2.5" step="0.05" value="1">
+        </div>
+
+        <h2 style="margin-top:24px">Simulation <span class="sub">precision</span></h2>
+        <div class="field">
+          <div class="top"><label>Attempts simulated</label><span class="val" id="itV">10,000</span></div>
+          <input type="range" id="it" min="1000" max="30000" step="1000" value="10000">
+        </div>
+        <div class="field">
+          <div class="top"><label>Challenge fee ($)</label></div>
+          <input type="number" class="num-in" id="fee" value="500" min="0" step="10">
+        </div>
+        <button class="runbtn" id="runBtn">Run simulation</button>
+        <div class="hint" id="edgeNote" style="margin-top:12px"></div>
+      </div>
+
+      <!-- results -->
+      <div>
+        <div class="hero">
+          <div class="hero-main">
+            <div class="k">Probability of passing</div>
+            <div class="bignum" id="passBig">–</div>
+            <div class="k" style="color:var(--muted2)">across <span id="itEcho">10,000</span> simulated attempts</div>
+          </div>
+          <div class="hero-side">
+            <div class="mini"><div class="k">Fail rate</div><div class="v fail" id="failMini">–</div></div>
+            <div class="mini"><div class="k">Avg trades to pass</div><div class="v neutral" id="tppMini">–</div></div>
+          </div>
+        </div>
+
+        <div class="panel chartwrap">
+          <h2>Simulated equity curves <span class="sub" id="curveCount"></span></h2>
+          <div class="legend">
+            <span><i class="dot" style="background:var(--pass)"></i>passed</span>
+            <span><i class="dot" style="background:var(--fail)"></i>failed</span>
+            <span><i class="dot" style="background:var(--muted2)"></i>timeout</span>
+          </div>
+          <canvas id="curves" height="340"></canvas>
+        </div>
+
+        <div class="stats">
+          <div class="stat"><div class="k">Median trades<br>to pass</div><div class="v" id="s_medpass">–</div></div>
+          <div class="stat"><div class="k">Avg trades<br>to fail</div><div class="v" id="s_avgfail">–</div></div>
+          <div class="stat"><div class="k">Survival rate</div><div class="v pass" id="s_surv">–</div></div>
+          <div class="stat"><div class="k">Timeout rate</div><div class="v amber" id="s_timeout">–</div></div>
+          <div class="stat"><div class="k">Avg max<br>drawdown</div><div class="v" id="s_avgdd">–</div></div>
+          <div class="stat"><div class="k">95th %ile<br>drawdown</div><div class="v" id="s_p95dd">–</div></div>
+          <div class="stat"><div class="k">Exp. attempts<br>to funded</div><div class="v" id="s_attempts">–</div></div>
+          <div class="stat"><div class="k">Exp. cost<br>to funded</div><div class="v" id="s_cost">–</div></div>
+          <div class="stat"><div class="k">Risk of 3<br>losses in a row</div><div class="v" id="s_l3">–</div></div>
+          <div class="stat"><div class="k">Risk of 5<br>losses in a row</div><div class="v" id="s_l5">–</div></div>
+          <div class="stat"><div class="k">Risk of 7<br>losses in a row</div><div class="v" id="s_l7">–</div></div>
+          <div class="stat"><div class="k">90% ≥1 pass<br>needs (cost)</div><div class="v" id="s_c90">–</div></div>
+        </div>
+
+        <div class="expbar">
+          <span>Expectancy</span>
+          <b id="expR">–</b>
+          <span class="pill pos" id="expPill">positive edge</span>
+          <span style="color:var(--muted2);font-size:12px" id="expWhy"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= HEATMAP ================= -->
+  <section class="view" id="heat">
+    <div class="panel">
+      <h2>Sizing vs pass rate <span class="sub">— each cell runs its own Monte Carlo</span></h2>
+      <div class="hm-controls">
+        <div class="field">
+          <div class="top"><label>Win rate</label><span class="val" id="hwrV">44%</span></div>
+          <input type="range" id="hwr" min="20" max="80" step="1" value="44">
+        </div>
+        <div class="field">
+          <div class="top"><label>Profit target</label><span class="val" id="hptV">8.0%</span></div>
+          <input type="range" id="hpt" min="4" max="15" step="0.5" value="8">
+        </div>
+        <div class="field">
+          <div class="top"><label>Max drawdown</label><span class="val warn" id="hddV">10.0%</span></div>
+          <input type="range" id="hdd" min="2" max="15" step="0.5" value="10">
+        </div>
+        <div class="field">
+          <div class="top"><label>Drawdown type</label></div>
+          <div class="seg amber" id="hddType">
+            <button data-v="static" class="on">STATIC</button>
+            <button data-v="trailing">TRAILING</button>
+          </div>
+        </div>
+        <button class="runbtn" id="hmRun" style="width:auto;padding:12px 22px;align-self:flex-end">Rebuild heatmap</button>
+      </div>
+      <div style="overflow-x:auto">
+        <table class="hm" id="hmTable"></table>
+      </div>
+      <div class="hm-note">
+        Top number = <b>probability of passing</b>. Bottom number = <b>expectancy edge</b> (+R per trade × 100).
+        Green is safer, red is bust-prone. Rows are <b>risk per trade</b>; columns are <b>reward:risk</b>.
+        Higher risk reaches the target faster but violates drawdown more often — the trade-off is the whole point.
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= FINANCIALS ================= -->
+  <section class="view" id="fin">
+    <div class="fin-grid">
+      <div class="panel">
+        <h2>Database <span class="sub">— your inputs</span></h2>
+        <div class="field">
+          <div class="top"><label>Total evaluations bought</label></div>
+          <input type="number" class="num-in" id="f_evals" value="100" min="0">
+        </div>
+        <div class="field">
+          <div class="top"><label>Funded rate</label><span class="val" id="f_frV">53%</span></div>
+          <input type="range" id="f_fr" min="0" max="100" step="1" value="53">
+          <div class="hint">Share of evaluations that reach a funded account.</div>
+        </div>
+        <div class="field">
+          <div class="top"><label>Payout rate</label><span class="val" id="f_prV">64%</span></div>
+          <input type="range" id="f_pr" min="0" max="100" step="1" value="64">
+          <div class="hint">Share of funded accounts that produce at least one payout.</div>
+        </div>
+        <div class="field">
+          <div class="top"><label>Cost per evaluation ($)</label></div>
+          <input type="number" class="num-in" id="f_cost" value="100" min="0" step="10">
+        </div>
+        <div class="field">
+          <div class="top"><label>Avg payout amount ($)</label></div>
+          <input type="number" class="num-in" id="f_pay" value="1600" min="0" step="50">
+        </div>
+        <div class="summary">
+          <div class="row"><span>Break-even payouts</span><b id="f_be">–</b></div>
+          <div class="row"><span>Expected payout freq.</span><b id="f_freq">–</b></div>
+          <div class="row"><span>Cost per funded account</span><b id="f_cpf">–</b></div>
+        </div>
+        <button class="runbtn ghost" id="f_reset">Reset to defaults</button>
+      </div>
+
+      <div>
+        <div class="kpis">
+          <div class="kpi"><div class="k">Total expenses</div><div class="v" style="color:var(--fail)" id="k_exp">–</div><div class="foot" id="k_expF"></div></div>
+          <div class="kpi"><div class="k">Total payouts</div><div class="v" style="color:var(--pass)" id="k_pay">–</div><div class="foot" id="k_payF"></div></div>
+          <div class="kpi"><div class="k">Net profit</div><div class="v" id="k_net">–</div><div class="foot">payouts − expenses</div></div>
+          <div class="kpi"><div class="k">ROI</div><div class="v" id="k_roi">–</div><div class="foot">return on all costs</div></div>
+          <div class="kpi"><div class="k">Total funded</div><div class="v neutral" id="k_funded">–</div><div class="foot" id="k_fundedF"></div></div>
+          <div class="kpi"><div class="k">Payout / cost</div><div class="v neutral" id="k_ratio">–</div><div class="foot">cash multiple</div></div>
+        </div>
+        <div class="panel chartwrap">
+          <h2>Financial performance</h2>
+          <canvas id="finChart" height="300"></canvas>
+        </div>
+      </div>
+    </div>
+    <div class="foot-note">
+      This tracker models your prop business at the portfolio level from the rates you enter — it is a planning tool, not a record of individual challenges.
+      Expenses = evaluations × cost. Funded = evaluations × funded rate. Paying accounts = funded × payout rate.
+      Payouts = paying accounts × avg payout. Numbers you type are saved in this browser automatically.
+    </div>
+  </section>
+
+  <!-- ================= TRACKER (real challenges) ================= -->
+  <section class="view" id="track">
+    <div class="grid">
+      <!-- add / edit form -->
+      <div class="panel">
+        <h2 id="trackFormTitle">Add a challenge</h2>
+        <div class="field">
+          <div class="top"><label>FX rate — 1 USD =</label><span class="val" id="fxV">S$1.35</span></div>
+          <input type="number" class="num-in" id="t_fx" value="1.35" step="0.001" min="0.1">
+          <div class="hint">Fees are in USD; withdrawals in SGD. This converts fees to SGD so ROI is currency-correct.</div>
+        </div>
+        <div class="form2">
+          <div><span class="flabel">Date purchased</span><input type="date" class="num-in" id="t_dop"></div>
+          <div><span class="flabel">Date ended</span><input type="date" class="num-in" id="t_end"></div>
+          <div>
+            <span class="flabel">Status</span>
+            <select class="num-in" id="t_status">
+              <option>Active</option><option>Passed</option><option>Funded</option>
+              <option>Payout</option><option>Failed</option><option>Reset</option>
+            </select>
+          </div>
+          <div>
+            <span class="flabel">Size</span>
+            <select class="num-in" id="t_size">
+              <option>25k</option><option>50k</option><option>100k</option>
+              <option selected>150k</option><option>250k</option><option>300k</option>
+            </select>
+          </div>
+          <div><span class="flabel">Prop firm</span>
+            <input class="num-in" id="t_firm" list="firmlist" placeholder="Apex">
+            <datalist id="firmlist"><option>Apex</option><option>Topstep</option><option>FTMO</option><option>MyFundedFutures</option><option>TakeProfitTrader</option><option>The5ers</option></datalist>
+          </div>
+          <div><span class="flabel">Combine ID</span><input class="num-in" id="t_id" placeholder="—"></div>
+          <div><span class="flabel">Combine fee (USD)</span><input type="number" class="num-in" id="t_fee" value="0" step="0.01"></div>
+          <div><span class="flabel">Reset / XFA fee (USD)</span><input type="number" class="num-in" id="t_reset" value="0" step="0.01"></div>
+          <div><span class="flabel">Other fee (USD)</span><input type="number" class="num-in" id="t_other" value="0" step="0.01"></div>
+          <div><span class="flabel">Withdrawals (count)</span><input type="number" class="num-in" id="t_wcount" value="0" step="1" min="0"></div>
+          <div class="full"><span class="flabel">Withdrawal received (SGD)</span><input type="number" class="num-in" id="t_wamt" value="0" step="0.01"></div>
+          <div class="full"><span class="flabel">Lessons learnt</span><textarea class="num-in" id="t_notes" placeholder="What did this challenge teach you?"></textarea></div>
+        </div>
+        <div class="btnrow">
+          <button class="runbtn" id="t_add">Add challenge</button>
+          <button class="runbtn ghost" id="t_cancel" style="display:none;flex:0 0 auto;padding:13px 18px">Cancel</button>
+        </div>
+        <div class="minibtns">
+          <button id="t_example">Load example data</button>
+          <button id="t_export">Export CSV</button>
+          <button id="t_clear">Clear all</button>
+        </div>
+      </div>
+
+      <!-- dashboard -->
+      <div>
+        <div class="kpis">
+          <div class="kpi"><div class="k">Revenue</div><div class="v" style="color:var(--pass)" id="t_rev">–</div><div class="foot">withdrawals (SGD)</div></div>
+          <div class="kpi"><div class="k">Expenditure</div><div class="v" style="color:var(--fail)" id="t_exp">–</div><div class="foot">all fees (SGD)</div></div>
+          <div class="kpi"><div class="k">Net income</div><div class="v" id="t_net">–</div><div class="foot">revenue − expenditure</div></div>
+          <div class="kpi"><div class="k">ROI</div><div class="v" id="t_roi">–</div><div class="foot">return on fees</div></div>
+          <div class="kpi"><div class="k">Pass rate</div><div class="v neutral" id="t_pass">–</div><div class="foot" id="t_passF">of completed</div></div>
+          <div class="kpi"><div class="k">Cost / funded</div><div class="v neutral" id="t_cpf">–</div><div class="foot">to reach 1 funded</div></div>
+        </div>
+        <div class="panel chartwrap">
+          <h2>Revenue vs expenditure <span class="sub" id="t_count"></span></h2>
+          <canvas id="trackChart" height="260"></canvas>
+        </div>
+        <div class="clist" id="t_list"></div>
+      </div>
+    </div>
+    <div class="foot-note">
+      This is your real log — one entry per challenge. Days lasted excludes weekends; while a challenge is Active it counts up to today.
+      Everything is saved in this browser. Use Export CSV to drop the same data into Google Sheets.
+    </div>
+  </section>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const fmtPct = x => (x*100).toFixed(1)+'%';
+const fmtPct0 = x => Math.round(x*100)+'%';
+const money = x => (x<0?'-$':'$') + Math.abs(Math.round(x)).toLocaleString();
+const smoney = x => (x<0?'-S$':'S$') + Math.abs(Math.round(x)).toLocaleString();
+
+/* ---------------- tabs ---------------- */
+document.querySelectorAll('nav button').forEach(b=>{
+  b.onclick=()=>{
+    document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active'); $('#'+b.dataset.tab).classList.add('active');
+    if(b.dataset.tab==='heat') buildHeatmap();
+    if(b.dataset.tab==='fin') drawFinChart();
+    if(b.dataset.tab==='track') drawTrackChart();
+  };
+});
+/* segmented controls */
+function seg(id,cb){
+  const el=$('#'+id);
+  el.querySelectorAll('button').forEach(btn=>btn.onclick=()=>{
+    el.querySelectorAll('button').forEach(x=>x.classList.remove('on'));
+    btn.classList.add('on'); cb(btn.dataset.v);
+  });
+}
+
+/* ---------------- Monte Carlo core ----------------
+   Works in account-fraction units: start = 1.0
+   fixed risk:  riskFrac of account per trade
+   %ofDD risk:  riskFrac of the remaining buffer to the bust floor
+--------------------------------------------------- */
+function simulateOnce(p, keepPath){
+  const target = 1 + p.pt;
+  let equity = 1, peak = 1, maxDD = 0, cl = 0, maxCL = 0;
+  const staticFloor = 1 - p.dd;
+  const path = keepPath ? [1] : null;
+  for(let t=1;t<=p.maxTrades;t++){
+    const floor = p.trailing ? Math.min(peak,target) - p.dd : staticFloor;
+    let risk = p.model==='dd' ? Math.max(0,(equity-floor))*p.riskFrac : p.riskFrac;
+    const win = Math.random() < p.wr;
+    equity += win ? risk*p.rr : -risk;
+    if(equity>peak) peak=equity;
+    const ddNow = peak-equity; if(ddNow>maxDD) maxDD=ddNow;
+    if(win){cl=0;} else {cl++; if(cl>maxCL) maxCL=cl;}
+    if(keepPath) path.push(equity);
+    const curFloor = p.trailing ? Math.min(peak,target) - p.dd : staticFloor;
+    if(equity <= curFloor) return {r:'fail',t,maxDD,maxCL,path};
+    if(equity >= target)   return {r:'pass',t,maxDD,maxCL,path};
+  }
+  return {r:'timeout',t:p.maxTrades,maxDD,maxCL,path};
+}
+
+function runSim(p, keepCurves){
+  let pass=0,fail=0,to=0,c3=0,c5=0,c7=0;
+  const tp=[],tf=[],dds=[];
+  const curves={pass:[],fail:[],timeout:[]};
+  const KEEP=34;
+  for(let i=0;i<p.iters;i++){
+    const wantPath = keepCurves && (curves.pass.length+curves.fail.length+curves.timeout.length)<KEEP*3;
+    const r=simulateOnce(p,wantPath);
+    dds.push(r.maxDD);
+    if(r.maxCL>=3)c3++; if(r.maxCL>=5)c5++; if(r.maxCL>=7)c7++;
+    if(r.r==='pass'){pass++;tp.push(r.t); if(wantPath&&curves.pass.length<KEEP)curves.pass.push(r.path);}
+    else if(r.r==='fail'){fail++;tf.push(r.t); if(wantPath&&curves.fail.length<KEEP)curves.fail.push(r.path);}
+    else{to++; if(wantPath&&curves.timeout.length<KEEP)curves.timeout.push(r.path);}
+  }
+  const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
+  const med=a=>{if(!a.length)return 0;const s=[...a].sort((x,y)=>x-y);const m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2;};
+  const pctl=(a,q)=>{if(!a.length)return 0;const s=[...a].sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.floor(q*s.length))];};
+  const passProb=pass/p.iters;
+  return {
+    passProb, failProb:fail/p.iters, timeoutProb:to/p.iters,
+    survival:1-fail/p.iters,
+    avgPass:mean(tp), medPass:med(tp), avgFail:mean(tf),
+    avgDD:mean(dds), p95DD:pctl(dds,.95),
+    l3:c3/p.iters,l5:c5/p.iters,l7:c7/p.iters,
+    curves
+  };
+}
+
+/* -------- read simulator inputs -------- */
+const S = {ddType:'static', model:'fixed'};
+function readSim(){
+  const wr=+$('#wr').value/100, rr=+$('#rr').value, dd=+$('#dd').value/100,
+        pt=+$('#pt').value/100, riskFrac=+$('#risk').value/100, iters=+$('#it').value;
+  return {wr,rr,dd,pt,riskFrac,iters,model:S.model,trailing:S.ddType==='trailing',
+          maxTrades:800, fee:+$('#fee').value||0};
+}
+function expectancyR(wr,rr){ return wr*rr - (1-wr)*1; }
+
+/* -------- slider label sync -------- */
+function pctFill(el){ const min=+el.min,max=+el.max,v=+el.value; el.style.setProperty('--pct',((v-min)/(max-min)*100)+'%'); }
+function bind(id,fmt,extra){ const el=$('#'+id); const up=()=>{ $('#'+id+'V').textContent=fmt(+el.value); pctFill(el); if(extra)extra(); }; el.oninput=up; up(); }
+
+bind('pt',v=>v.toFixed(1)+'%');
+bind('dd',v=>v.toFixed(1)+'%');
+bind('wr',v=>v+'%');
+bind('rr',v=>v.toFixed(1)+' : 1');
+bind('risk',v=>v.toFixed(2)+'%');
+bind('it',v=>(+v).toLocaleString(), ()=>{$('#itEcho').textContent=(+$('#it').value).toLocaleString();});
+
+seg('ddType',v=>{S.ddType=v; liveRun();});
+seg('riskModel',v=>{S.model=v;
+  $('#riskModelHint').textContent = v==='dd'
+    ? 'Risk a % of your remaining buffer to bust. Auto de-risks as you approach the floor.'
+    : 'Risk the same % of the account on every trade.';
+  liveRun();});
+
+['pt','dd','wr','rr','risk'].forEach(id=>$('#'+id).addEventListener('input',liveRun));
+$('#it').addEventListener('change',()=>fullRun());
+$('#fee').addEventListener('input',liveRun);
+$('#runBtn').onclick=fullRun;
+
+/* -------- render results -------- */
+let lastCurves=null;
+function render(res,p){
+  $('#passBig').textContent=fmtPct(res.passProb);
+  $('#passBig').classList.toggle('bad',res.passProb<0.5);
+  $('#failMini').textContent=fmtPct(res.failProb);
+  $('#tppMini').textContent=res.avgPass?Math.round(res.avgPass):'—';
+  $('#s_medpass').textContent=res.medPass?Math.round(res.medPass):'—';
+  $('#s_avgfail').textContent=res.avgFail?Math.round(res.avgFail):'—';
+  $('#s_surv').textContent=fmtPct(res.survival);
+  $('#s_timeout').textContent=fmtPct(res.timeoutProb);
+  $('#s_avgdd').textContent=fmtPct(res.avgDD);
+  $('#s_p95dd').textContent=fmtPct(res.p95DD);
+  const attempts=res.passProb>0?1/res.passProb:Infinity;
+  $('#s_attempts').textContent=isFinite(attempts)?attempts.toFixed(1):'∞';
+  $('#s_cost').textContent=isFinite(attempts)?money(attempts*p.fee):'∞';
+  $('#s_l3').textContent=fmtPct(res.l3);
+  $('#s_l5').textContent=fmtPct(res.l5);
+  $('#s_l7').textContent=fmtPct(res.l7);
+  let n90='∞',c90='∞';
+  if(res.passProb>0&&res.passProb<1){const N=Math.ceil(Math.log(0.1)/Math.log(1-res.passProb));n90=N;c90=money(N*p.fee);}
+  else if(res.passProb>=1){n90=1;c90=money(p.fee);}
+  $('#s_c90').textContent=c90;
+  $('#s_c90').title=n90+' attempts';
+
+  const e=expectancyR(p.wr,p.rr);
+  $('#expR').textContent=(e>=0?'+':'')+e.toFixed(3)+'R per trade';
+  const pill=$('#expPill');
+  if(e>0){pill.className='pill pos';pill.textContent='positive edge';}
+  else if(e<0){pill.className='pill neg';pill.textContent='negative edge';}
+  else{pill.className='pill';pill.textContent='break-even';}
+  $('#expWhy').textContent = e>0
+    ? 'With a real edge, smaller risk raises pass rate.'
+    : (e<0 ? 'No risk size fixes a losing edge — fix the edge first.' : 'On the knife\'s edge; variance decides.');
+  $('#edgeNote').innerHTML = e>0
+    ? 'Edge check: <b style="color:var(--pass)">profitable</b>. The sim rewards patience — lower risk usually lifts the pass rate.'
+    : (e<0 ? 'Edge check: <b style="color:var(--fail)">unprofitable</b>. Passing here is just luck; no sizing rescues it.' : 'Edge check: break-even.');
+
+  if(res.curves){lastCurves=res.curves; $('#curveCount').textContent='showing '+(res.curves.pass.length+res.curves.fail.length+res.curves.timeout.length)+' of '+p.iters.toLocaleString()+' attempts';}
+  drawCurves(p);
+}
+
+/* live run = fewer iters for snappy sliders; full run = user's chosen count */
+let liveTimer=null;
+function liveRun(){
+  clearTimeout(liveTimer);
+  liveTimer=setTimeout(()=>{
+    const p=readSim(); p.iters=Math.min(p.iters,4000);
+    render(runSim(p,true),readSim());  // render stats from live, but echo full iter count
+  },40);
+}
+function fullRun(){
+  const p=readSim();
+  $('#runBtn').textContent='Running…';
+  setTimeout(()=>{ render(runSim(p,true),p); $('#runBtn').textContent='Run simulation'; },10);
+}
+
+/* -------- equity curve chart (canvas) -------- */
+function setupCanvas(cv){
+  const dpr=window.devicePixelRatio||1;
+  const w=cv.clientWidth, h=cv.height;
+  cv.width=w*dpr; cv.height=h*dpr;
+  const ctx=cv.getContext('2d'); ctx.scale(dpr,dpr);
+  return {ctx,w,h};
+}
+function drawCurves(p){
+  const cv=$('#curves'); if(!cv.clientWidth)return;
+  const {ctx,w,h}=setupCanvas(cv);
+  ctx.clearRect(0,0,w,h);
+  const padL=44,padR=14,padT=26,padB=24;
+  const target=p.pt, bust=-p.dd;
+  const yMax=target*1.25, yMin=bust*1.25;
+  const X=t=>padL+(w-padL-padR)*(t/ (p.maxTradesView||60));
+  const Y=v=>padT+(h-padT-padB)*(1-((v-yMin)/(yMax-yMin)));
+  // grid + zero
+  ctx.strokeStyle='rgba(255,255,255,.05)';ctx.lineWidth=1;
+  for(let g=0;g<=5;g++){const yy=padT+(h-padT-padB)*g/5;ctx.beginPath();ctx.moveTo(padL,yy);ctx.lineTo(w-padR,yy);ctx.stroke();}
+  // axis labels
+  ctx.fillStyle='#5C6E8C';ctx.font='11px ui-monospace,monospace';ctx.textAlign='right';
+  [yMax,target,0,bust,yMin].forEach(v=>{const yy=Y(v);ctx.fillText((v>0?'+':'')+(v*100).toFixed(0)+'%',padL-8,yy+3);});
+  // target & bust lines
+  ctx.setLineDash([6,5]);ctx.lineWidth=1.4;
+  ctx.strokeStyle='rgba(47,211,166,.8)';ctx.beginPath();ctx.moveTo(padL,Y(target));ctx.lineTo(w-padR,Y(target));ctx.stroke();
+  ctx.fillStyle='rgba(47,211,166,.9)';ctx.textAlign='left';ctx.fillText('TARGET +'+(target*100).toFixed(0)+'%',padL+4,Y(target)-5);
+  ctx.strokeStyle='rgba(255,92,122,.8)';ctx.beginPath();ctx.moveTo(padL,Y(bust));ctx.lineTo(w-padR,Y(bust));ctx.stroke();
+  ctx.fillStyle='rgba(255,92,122,.9)';ctx.fillText('BUST '+(bust*100).toFixed(0)+'%',padL+4,Y(bust)+14);
+  ctx.setLineDash([]);
+  if(!lastCurves)return;
+  const draw=(paths,color,alpha)=>{
+    ctx.strokeStyle=color;ctx.globalAlpha=alpha;ctx.lineWidth=1.1;
+    paths.forEach(path=>{
+      ctx.beginPath();
+      for(let i=0;i<path.length;i++){const xx=X(Math.min(i,p.maxTradesView||60));const yy=Y(Math.max(yMin,Math.min(yMax,path[i]-1)));i?ctx.lineTo(xx,yy):ctx.moveTo(xx,yy);}
+      ctx.stroke();
+    });
+    ctx.globalAlpha=1;
+  };
+  p.maxTradesView=60;
+  draw(lastCurves.timeout,'#5C6E8C',.5);
+  draw(lastCurves.fail,'#FF5C7A',.55);
+  draw(lastCurves.pass,'#2FD3A6',.7);
+}
+
+/* ---------------- HEATMAP ---------------- */
+const HS={ddType:'static'};
+function bindH(id,fmt){const el=$('#'+id);const up=()=>{$('#'+id+'V').textContent=fmt(+el.value);pctFill(el);};el.oninput=up;up();}
+bindH('hwr',v=>v+'%'); bindH('hpt',v=>v.toFixed(1)+'%'); bindH('hdd',v=>v.toFixed(1)+'%');
+seg('hddType',v=>HS.ddType=v);
+$('#hmRun').onclick=buildHeatmap;
+
+const RISK_ROWS=[0.25,0.5,0.75,1.0,1.25,1.5,1.75,2.0,2.25,2.5];
+const RR_COLS=[0.5,1.0,1.5,2.0,2.5,3.0];
+function heatColor(v){ // v in 0..1 -> red..green
+  const t=Math.max(0,Math.min(1,v));
+  const r=t<0.5?255:Math.round(255-(t-0.5)*2*210);
+  const g=t<0.5?Math.round(t*2*200):200;
+  return `rgb(${r},${g},70)`;
+}
+function buildHeatmap(){
+  const wr=+$('#hwr').value/100, pt=+$('#hpt').value/100, dd=+$('#hdd').value/100, trailing=HS.ddType==='trailing';
+  const tbl=$('#hmTable'); tbl.innerHTML='';
+  const head=document.createElement('tr');
+  head.innerHTML='<th class="corner">Risk / Trade</th>'+RR_COLS.map(rr=>`<th>${rr.toFixed(2).replace(/\.00$/,'')} : 1 RR</th>`).join('');
+  tbl.appendChild(head);
+  RISK_ROWS.forEach(riskP=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td class="rowhead">${riskP.toFixed(2)}%</td>`;
+    RR_COLS.forEach(rr=>{
+      const p={wr,rr,dd,pt,riskFrac:riskP/100,iters:2500,model:'fixed',trailing,maxTrades:800,fee:0};
+      const res=runSim(p,false);
+      const e=expectancyR(wr,rr);
+      const td=document.createElement('td');
+      td.className='cell';
+      td.style.background=heatColor(res.passProb);
+      td.innerHTML=`${(res.passProb*100).toFixed(1)}%<small>${(e>=0?'+':'')}${(e*100).toFixed(1)}</small>`;
+      tr.appendChild(td);
+    });
+    tbl.appendChild(tr);
+  });
+}
+
+/* ---------------- FINANCIALS ---------------- */
+const FKEYS=['f_evals','f_fr','f_pr','f_cost','f_pay'];
+function loadFin(){
+  try{const s=JSON.parse(localStorage.getItem('propFin')||'{}');
+    FKEYS.forEach(k=>{if(s[k]!=null)$('#'+k).value=s[k];});}catch(e){}
+}
+function saveFin(){
+  try{const s={}; FKEYS.forEach(k=>s[k]=$('#'+k).value); localStorage.setItem('propFin',JSON.stringify(s));}catch(e){/* storage unavailable (e.g. file://) — skip persistence */}
+}
+function computeFin(){
+  const evals=+$('#f_evals').value||0, fr=+$('#f_fr').value/100, pr=+$('#f_pr').value/100,
+        cost=+$('#f_cost').value||0, pay=+$('#f_pay').value||0;
+  const expenses=evals*cost;
+  const funded=evals*fr;
+  const paying=funded*pr;
+  const payouts=paying*pay;
+  const net=payouts-expenses;
+  const roi=expenses>0?net/expenses:0;
+  const cpf=funded>0?expenses/funded:0;
+  const be=pay>0?expenses/pay:0;
+  const ratio=expenses>0?payouts/expenses:0;
+  return {evals,fr,pr,cost,pay,expenses,funded,paying,payouts,net,roi,cpf,be,ratio};
+}
+function renderFin(){
+  const f=computeFin();
+  $('#f_frV').textContent=Math.round(f.fr*100)+'%'; pctFill($('#f_fr'));
+  $('#f_prV').textContent=Math.round(f.pr*100)+'%'; pctFill($('#f_pr'));
+  $('#k_exp').textContent=money(f.expenses);
+  $('#k_expF').textContent=f.evals+' evaluations';
+  $('#k_pay').textContent=money(f.payouts);
+  $('#k_payF').textContent=Math.round(f.paying)+' paying accounts';
+  $('#k_net').textContent=money(f.net);
+  $('#k_net').style.color=f.net>=0?'var(--pass)':'var(--fail)';
+  $('#k_roi').textContent=(f.roi>=0?'+':'')+Math.round(f.roi*100)+'%';
+  $('#k_roi').style.color=f.roi>=0?'var(--pass)':'var(--fail)';
+  $('#k_funded').textContent=Math.round(f.funded);
+  $('#k_fundedF').textContent=Math.round(f.fr*100)+'% funded rate';
+  $('#k_ratio').textContent=f.ratio.toFixed(2)+'x';
+  $('#k_ratio').style.color=f.ratio>=1?'var(--pass)':'var(--fail)';
+  $('#f_be').textContent=f.be.toFixed(1)+' payouts';
+  $('#f_freq').textContent=Math.round(f.fr*f.pr*100)+'%';
+  $('#f_cpf').textContent=money(f.cpf);
+  saveFin(); drawFinChart(f);
+}
+function drawFinChart(f){
+  f=f||computeFin();
+  const cv=$('#finChart'); if(!cv.clientWidth)return;
+  const {ctx,w,h}=setupCanvas(cv);
+  ctx.clearRect(0,0,w,h);
+  const bars=[{l:'Expenses',v:f.expenses,c:'#FF5C7A'},{l:'Payouts',v:f.payouts,c:'#2FD3A6'},{l:'Net profit',v:f.net,c:f.net>=0?'#5B9BFF':'#E7B33E'}];
+  const padL=64,padR=20,padT=18,padB=34;
+  const maxV=Math.max(1,...bars.map(b=>Math.abs(b.v)));
+  const zeroBase=bars.some(b=>b.v<0);
+  const yTop=padT, yBot=h-padB;
+  const scale=v=>(v/maxV)*(yBot-yTop)*(zeroBase?0.5:0.9);
+  const zeroY=zeroBase?(yTop+yBot)/2:yBot;
+  ctx.strokeStyle='rgba(255,255,255,.08)';ctx.beginPath();ctx.moveTo(padL,zeroY);ctx.lineTo(w-20,zeroY);ctx.stroke();
+  ctx.fillStyle='#5C6E8C';ctx.font='11px ui-monospace,monospace';ctx.textAlign='right';
+  ctx.fillText(money(maxV),padL-8,yTop+10);
+  if(zeroBase)ctx.fillText('$0',padL-8,zeroY+3);
+  const bw=(w-padL-40)/bars.length;
+  bars.forEach((b,i)=>{
+    const x=padL+i*bw+bw*0.22, bwidth=bw*0.56;
+    const bh=scale(b.v);
+    const y=b.v>=0?zeroY-bh:zeroY;
+    ctx.fillStyle=b.c;
+    const rr=6,H=Math.abs(bh);
+    ctx.beginPath();
+    ctx.roundRect(x,y,bwidth,Math.max(2,H),rr);
+    ctx.fill();
+    ctx.fillStyle='#E7EEFA';ctx.font='700 13px ui-monospace,monospace';ctx.textAlign='center';
+    ctx.fillText(money(b.v),x+bwidth/2,(b.v>=0?y-8:y+H+16));
+    ctx.fillStyle='#8195B4';ctx.font='12px var(--sans)';
+    ctx.fillText(b.l,x+bwidth/2,h-12);
+  });
+}
+FKEYS.forEach(k=>$('#'+k).addEventListener('input',renderFin));
+$('#f_reset').onclick=()=>{
+  const d={f_evals:100,f_fr:53,f_pr:64,f_cost:100,f_pay:1600};
+  Object.entries(d).forEach(([k,v])=>$('#'+k).value=v); renderFin();
+};
+
+/* fix roundRect for older browsers */
+if(typeof CanvasRenderingContext2D!=='undefined' && !CanvasRenderingContext2D.prototype.roundRect){
+  CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){
+    if(w<2*r)r=w/2; if(h<2*r)r=h/2;
+    this.beginPath();this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);
+    this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath();return this;
+  };
+}
+
+/* redraw charts on resize */
+let rz; window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{drawCurves(readSim());if($('#fin').classList.contains('active'))drawFinChart();if($('#track').classList.contains('active'))drawTrackChart();},150);});
+
+/* ---------------- TRACKER (real challenges) ---------------- */
+let CH = [];            // in-memory source of truth
+let editIndex = -1;
+const CH_KEY='propChallenges', FX_KEY='propTrackFX';
+
+function loadCH(){
+  try{const raw=localStorage.getItem(CH_KEY); if(raw) CH=JSON.parse(raw)||[];}catch(e){CH=[];}
+  try{const fx=localStorage.getItem(FX_KEY); if(fx) $('#t_fx').value=fx;}catch(e){}
+}
+function saveCH(){
+  try{localStorage.setItem(CH_KEY,JSON.stringify(CH));localStorage.setItem(FX_KEY,$('#t_fx').value);}catch(e){}
+}
+function fx(){ return +$('#t_fx').value||1; }
+
+/* business days incl. both ends, weekends excluded (Excel NETWORKDAYS) */
+function networkDays(a,b){
+  if(!a||!b) return '';
+  let s=new Date(a), e=new Date(b);
+  if(e<s) return '';
+  let n=0; const d=new Date(s);
+  while(d<=e){const w=d.getDay(); if(w!==0&&w!==6)n++; d.setDate(d.getDate()+1);}
+  return n;
+}
+function daysLasted(c){
+  if(!c.dop) return '';
+  if(c.end) return networkDays(c.dop,c.end);
+  if(c.status==='Active') return networkDays(c.dop,new Date().toISOString().slice(0,10));
+  return '';
+}
+function costUSD(c){ return (+c.fee||0)+(+c.reset||0)+(+c.other||0); }
+function costSGD(c){ return costUSD(c)*fx(); }
+function netSGD(c){ return (+c.wamt||0) - costSGD(c); }
+function yieldPct(c){ const cs=costSGD(c); return cs>0 ? (+c.wamt||0)/cs : 0; }
+const isFunded = s => s==='Passed'||s==='Funded'||s==='Payout';
+
+function readForm(){
+  return {
+    dop:$('#t_dop').value, end:$('#t_end').value, status:$('#t_status').value,
+    size:$('#t_size').value, firm:$('#t_firm').value.trim(), id:$('#t_id').value.trim(),
+    fee:+$('#t_fee').value||0, reset:+$('#t_reset').value||0, other:+$('#t_other').value||0,
+    wcount:+$('#t_wcount').value||0, wamt:+$('#t_wamt').value||0, notes:$('#t_notes').value.trim()
+  };
+}
+function clearForm(){
+  ['t_dop','t_end','t_id','t_notes'].forEach(id=>$('#'+id).value='');
+  ['t_fee','t_reset','t_other','t_wcount','t_wamt'].forEach(id=>$('#'+id).value='0');
+  $('#t_status').value='Active'; $('#t_size').value='150k'; $('#t_firm').value='';
+  editIndex=-1; $('#t_add').textContent='Add challenge';
+  $('#t_cancel').style.display='none'; $('#trackFormTitle').textContent='Add a challenge';
+}
+function addOrUpdate(){
+  const c=readForm();
+  if(!c.dop){ alert('Add a purchase date first.'); return; }
+  if(editIndex>=0){ CH[editIndex]=c; } else { CH.push(c); }
+  saveCH(); clearForm(); renderTrack();
+}
+function editRow(i){
+  const c=CH[i];
+  $('#t_dop').value=c.dop||''; $('#t_end').value=c.end||''; $('#t_status').value=c.status||'Active';
+  $('#t_size').value=c.size||'150k'; $('#t_firm').value=c.firm||''; $('#t_id').value=c.id||'';
+  $('#t_fee').value=c.fee||0; $('#t_reset').value=c.reset||0; $('#t_other').value=c.other||0;
+  $('#t_wcount').value=c.wcount||0; $('#t_wamt').value=c.wamt||0; $('#t_notes').value=c.notes||'';
+  editIndex=i; $('#t_add').textContent='Update challenge'; $('#t_cancel').style.display='inline-block';
+  $('#trackFormTitle').textContent='Edit challenge'; window.scrollTo({top:0,behavior:'smooth'});
+}
+function delRow(i){ if(confirm('Delete this challenge?')){ CH.splice(i,1); saveCH(); renderTrack(); } }
+
+function computeTrack(){
+  let rev=0,exp=0,funded=0,failed=0,active=0,bought=CH.length,wtot=0,best=-Infinity,worst=Infinity,daysSum=0,daysN=0;
+  CH.forEach(c=>{
+    rev+=(+c.wamt||0); exp+=costSGD(c); wtot+=(+c.wcount||0);
+    const n=netSGD(c); if(n>best)best=n; if(n<worst)worst=n;
+    if(isFunded(c.status))funded++; else if(c.status==='Failed')failed++; else if(c.status==='Active')active++;
+    const d=daysLasted(c); if(d!==''){daysSum+=d;daysN++;}
+  });
+  const net=rev-exp, roi=exp>0?net/exp:0;
+  const completed=bought-active;
+  return {rev,exp,net,roi,funded,failed,active,bought,wtot,
+    best:isFinite(best)?best:0,worst:isFinite(worst)?worst:0,
+    passRate:completed>0?funded/completed:0,
+    cpf:funded>0?exp/funded:0,
+    avgDays:daysN>0?daysSum/daysN:0,
+    ratio:exp>0?rev/exp:0};
+}
+function pillClass(s){ if(isFunded(s))return 'st-pass'; if(s==='Failed')return 'st-fail'; if(s==='Active')return 'st-active'; return 'st-reset'; }
+
+function renderTrack(){
+  $('#fxV').textContent='S$'+fx().toFixed(2);
+  const t=computeTrack();
+  $('#t_rev').textContent=smoney(t.rev);
+  $('#t_exp').textContent=smoney(t.exp);
+  $('#t_net').textContent=smoney(t.net); $('#t_net').style.color=t.net>=0?'var(--pass)':'var(--fail)';
+  $('#t_roi').textContent=(t.roi>=0?'+':'')+Math.round(t.roi*100)+'%'; $('#t_roi').style.color=t.roi>=0?'var(--pass)':'var(--fail)';
+  $('#t_pass').textContent=t.bought? Math.round(t.passRate*100)+'%':'–';
+  $('#t_passF').textContent=t.funded+' funded / '+t.failed+' failed';
+  $('#t_cpf').textContent=t.funded? smoney(t.cpf):'–';
+  $('#t_count').textContent=t.bought?('· '+t.bought+' logged · avg '+t.avgDays.toFixed(1)+' days'):'';
+  // list
+  const list=$('#t_list');
+  if(CH.length===0){ list.innerHTML='<div class="empty">No challenges yet. Add your first one on the left — or tap “Load example data”.</div>'; }
+  else{
+    list.innerHTML=CH.map((c,i)=>{
+      const n=netSGD(c), y=yieldPct(c), d=daysLasted(c);
+      return `<div class="crow">
+        <div class="cmain">
+          <div class="ctitle">${c.firm||'—'} <span style="color:var(--muted);font-weight:600">${c.size||''}</span>
+            <span class="st-pill ${pillClass(c.status)}">${c.status}</span></div>
+          <div class="cmeta">${c.dop||'?'}${c.end?' → '+c.end:''}${d!==''?' · '+d+'d':''}${c.id&&c.id!=='—'?' · '+c.id:''}${c.notes?' · '+c.notes.slice(0,60)+(c.notes.length>60?'…':''):''}</div>
+        </div>
+        <div class="cnums">
+          <div><span class="lbl">Cost</span>${smoney(costSGD(c))}</div>
+          <div><span class="lbl">Net</span><b style="color:${n>=0?'var(--pass)':'var(--fail)'}">${smoney(n)}</b></div>
+          <div><span class="lbl">Yield</span>${Math.round(y*100)}%</div>
+          <div class="cacts"><button title="Edit" onclick="editRow(${i})">✎</button><button class="del" title="Delete" onclick="delRow(${i})">🗑</button></div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+  saveCH(); drawTrackChart(t);
+}
+function drawTrackChart(t){
+  t=t||computeTrack();
+  const cv=$('#trackChart'); if(!cv.clientWidth)return;
+  const {ctx,w,h}=setupCanvas(cv);
+  ctx.clearRect(0,0,w,h);
+  const bars=[{l:'Revenue',v:t.rev,c:'#2FD3A6'},{l:'Expenditure',v:t.exp,c:'#FF5C7A'},{l:'Net income',v:t.net,c:t.net>=0?'#5B9BFF':'#E7B33E'}];
+  const padL=64,padT=18,padB=34;
+  const maxV=Math.max(1,...bars.map(b=>Math.abs(b.v)));
+  const neg=bars.some(b=>b.v<0);
+  const yTop=padT,yBot=h-padB;
+  const scale=v=>(v/maxV)*(yBot-yTop)*(neg?0.5:0.85);
+  const zeroY=neg?(yTop+yBot)/2:yBot;
+  ctx.strokeStyle='rgba(255,255,255,.08)';ctx.beginPath();ctx.moveTo(padL,zeroY);ctx.lineTo(w-20,zeroY);ctx.stroke();
+  ctx.fillStyle='#5C6E8C';ctx.font='11px ui-monospace,monospace';ctx.textAlign='right';
+  ctx.fillText(smoney(maxV),padL-8,yTop+10); if(neg)ctx.fillText('S$0',padL-8,zeroY+3);
+  const bw=(w-padL-40)/bars.length;
+  bars.forEach((b,i)=>{
+    const x=padL+i*bw+bw*0.22,bwidth=bw*0.56,bh=scale(b.v),y=b.v>=0?zeroY-bh:zeroY,H=Math.abs(bh);
+    ctx.fillStyle=b.c;ctx.beginPath();ctx.roundRect(x,y,bwidth,Math.max(2,H),6);ctx.fill();
+    ctx.fillStyle='#E7EEFA';ctx.font='700 13px ui-monospace,monospace';ctx.textAlign='center';
+    ctx.fillText(smoney(b.v),x+bwidth/2,(b.v>=0?y-8:y+H+16));
+    ctx.fillStyle='#8195B4';ctx.font='12px sans-serif';ctx.fillText(b.l,x+bwidth/2,h-12);
+  });
+}
+function exportCSV(){
+  const cols=['DOP','Date Ended','Days Lasted','Status','Prop Firm','Combine ID','Size',
+    'Combine Fee (USD)','Reset/XFA Fee (USD)','Other Fee (USD)','Total Cost (USD)','Total Cost (SGD)',
+    'Withdrawals','Withdrawal (SGD)','Net P/L (SGD)','Yield %','Lessons'];
+  const esc=v=>{v=(v==null?'':''+v); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
+  const rows=CH.map(c=>[c.dop,c.end,daysLasted(c),c.status,c.firm,c.id,c.size,
+    c.fee,c.reset,c.other,costUSD(c),costSGD(c).toFixed(2),c.wcount,c.wamt,
+    netSGD(c).toFixed(2),(yieldPct(c)*100).toFixed(1)+'%',c.notes].map(esc).join(','));
+  const csv=[cols.join(','),...rows].join('\n');
+  const blob=new Blob([csv],{type:'text/csv'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download='prop_challenges.csv';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+}
+function loadExamples(){
+  CH=[
+    {dop:'2025-03-17',end:'2025-04-03',status:'Payout',size:'150k',firm:'Apex',id:'—',fee:200,reset:200,other:0,wcount:1,wamt:2679,notes:'Built cushion, stayed patient. Ideally hold >6k buffer.'},
+    {dop:'2025-04-04',end:'2025-04-05',status:'Failed',size:'150k',firm:'Apex',id:'—',fee:200,reset:0,other:0,wcount:0,wamt:0,notes:'Too much risk; blew account after break-even on 8 contracts.'}
+  ];
+  saveCH(); renderTrack();
+}
+$('#t_add').onclick=addOrUpdate;
+$('#t_cancel').onclick=clearForm;
+$('#t_example').onclick=()=>{ if(CH.length && !confirm('Replace current data with the example set?'))return; loadExamples(); };
+$('#t_export').onclick=exportCSV;
+$('#t_clear').onclick=()=>{ if(confirm('Delete ALL challenges? This cannot be undone.')){CH=[];saveCH();renderTrack();} };
+$('#t_fx').addEventListener('input',renderTrack);
+
+/* init */
+loadCH(); loadFin(); renderFin(); renderTrack(); fullRun();
+</script>
+</body>
+</html>
